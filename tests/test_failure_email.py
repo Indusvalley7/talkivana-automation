@@ -30,6 +30,29 @@ class FailureEmailTests(unittest.TestCase):
         reason = mailer.extract_failure_reason("A regular log line without an error annotation")
         self.assertIn("without a specific error annotation", reason)
 
+    def test_content_title_and_topic_collisions_are_recoverable(self):
+        mailer = _load_mailer()
+        self.assertTrue(
+            mailer.is_recoverable_content_collision(
+                "ContentValidationError: Audience-facing titles must be distinct from all uploaded titles"
+            )
+        )
+        self.assertTrue(
+            mailer.is_recoverable_content_collision(
+                "Recoverable content collision remained after 4 automatic clean-slate regenerations"
+            )
+        )
+
+    def test_operational_failures_are_not_suppressed(self):
+        mailer = _load_mailer()
+        for reason in (
+            "Gemini request guard reached (12).",
+            "HTTP 429 too many requests",
+            "Video duration exceeded the allowed limit",
+            "Chatterbox audio generation failed",
+        ):
+            self.assertFalse(mailer.is_recoverable_content_collision(reason))
+
 
 if __name__ == "__main__":
     unittest.main()

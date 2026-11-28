@@ -67,6 +67,17 @@ def extract_failure_reason(log_text: str) -> str:
     return next(reason for priority, reason in reversed(candidates) if priority == highest)
 
 
+def is_recoverable_content_collision(reason: str) -> bool:
+    """Return true for content-only collisions that the next generation can self-correct."""
+    normalized = " ".join(reason.casefold().split())
+    collision_markers = (
+        "audience-facing titles must be distinct",
+        "lesson topics must be materially different",
+        "recoverable content collision remained",
+    )
+    return any(marker in normalized for marker in collision_markers)
+
+
 def failure_summary(repository: str, run_id: int, token: str) -> list[tuple[str, str]]:
     url = f"https://api.github.com/repos/{repository}/actions/runs/{run_id}/jobs?filter=latest&per_page=100"
     payload = _github_json(url, token)
@@ -146,6 +157,11 @@ def main() -> None:
         raise SystemExit("Missing failure-email secrets: " + ", ".join(missing))
 
     failures = failure_summary(args.repository, args.run_id, required["GH_TOKEN"])
+    if failures and all(is_recoverable_content_collision(reason) for _, reason in failures):
+        print(
+            "Failure email suppressed: only recoverable title/topic collisions were found."
+        )
+        return
     send_email(
         smtp_username=required["ALERT_SMTP_USERNAME"],
         smtp_password=required["ALERT_SMTP_APP_PASSWORD"],

@@ -147,6 +147,13 @@ def _validate_shape(raw: dict[str, Any]) -> None:
     generation_requests = int(raw["system"].get("max_generation_requests_per_run", 0))
     if not 3 <= generation_requests <= 12:
         raise ConfigurationError("max_generation_requests_per_run must be between 3 and 12.")
+    collision_regenerations = int(
+        raw["system"].get("max_collision_regenerations_per_run", 0)
+    )
+    if not 1 <= collision_regenerations <= 6:
+        raise ConfigurationError(
+            "max_collision_regenerations_per_run must be between 1 and 6."
+        )
     gemini_timeout = float(raw["system"].get("gemini_request_timeout_seconds", 0))
     if not 30 <= gemini_timeout <= 300:
         raise ConfigurationError("gemini_request_timeout_seconds must be between 30 and 300.")

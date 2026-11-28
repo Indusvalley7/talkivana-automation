@@ -220,6 +220,11 @@ Pack:
                             reserved_titles=reserved_titles,
                             existing_topics=existing_topics,
                             validation_error=validation_error,
+                            maximum_attempts=int(
+                                self.config.raw["system"][
+                                    "max_collision_regenerations_per_run"
+                                ]
+                            ),
                         )
                         problems.append(
                             "Clean-slate collision regeneration: " + validation_error
@@ -312,35 +317,45 @@ Pack to repair:
         reserved_titles: list[str] | tuple[str, ...],
         existing_topics: list[str] | tuple[str, ...],
         validation_error: str,
+        maximum_attempts: int,
     ) -> dict:
-        """Replace a repeatedly colliding draft without anchoring on its lesson content."""
+        """Replace colliding drafts repeatedly without anchoring on rejected content."""
         content = self.config.raw["content"]
         forbidden_failed_concepts: list[dict[str, str]] = []
-        longs = {
-            str(item.get("linked_short_asset_id", "")): item
-            for item in failed_pack.get("long_videos", [])
-            if isinstance(item, dict)
-        }
-        for short in failed_pack.get("shorts", []):
-            if not isinstance(short, dict):
-                continue
-            long_video = longs.get(str(short.get("asset_id", "")), {})
-            forbidden_failed_concepts.append(
-                {
+
+        def remember_rejected_concepts(pack: dict) -> None:
+            longs = {
+                str(item.get("linked_short_asset_id", "")): item
+                for item in pack.get("long_videos", [])
+                if isinstance(item, dict)
+            }
+            for short in pack.get("shorts", []):
+                if not isinstance(short, dict):
+                    continue
+                long_video = longs.get(str(short.get("asset_id", "")), {})
+                concept = {
                     "short_topic": str(short.get("topic", "")),
                     "short_title": str(short.get("title", "")),
                     "long_title": str(long_video.get("title", "")),
                     "scenario": str(long_video.get("scenario", "")),
                 }
-            )
+                if concept not in forbidden_failed_concepts:
+                    forbidden_failed_concepts.append(concept)
 
-        prompt = f"""
+        remember_rejected_concepts(failed_pack)
+        latest_validation_error = validation_error
+        for regeneration_attempt in range(1, maximum_attempts + 1):
+            prompt = f"""
 Create a completely fresh Talkivana daily content pack from a clean slate. Two earlier focused
 repairs ignored a title/topic collision, so do not edit, paraphrase, or retain either rejected
 lesson concept. Choose two different practical CEFR A1 situations instead.
 
 The final validation error was:
-{validation_error}
+{latest_validation_error}
+
+This is automatic clean-slate regeneration attempt {regeneration_attempt} of {maximum_attempts}.
+Every concept rejected during an earlier attempt is forbidden below. Move to a substantially
+different practical domain rather than making another wording variation.
 
 Rejected concepts that are forbidden in this replacement:
 {json.dumps(forbidden_failed_concepts, ensure_ascii=False)}
@@ -372,20 +387,37 @@ Return only the complete structured content pack.
 Guardrails:
 {self.guardrails}
 """.strip()
-        replacement = self.client.generate_json(
-            model=str(self.config.raw["models"]["text"]),
-            prompt=prompt,
-            schema=CONTENT_PACK_JSON_SCHEMA,
-            operation="fresh pack after collision",
+            replacement = self.client.generate_json(
+                model=str(self.config.raw["models"]["text"]),
+                prompt=prompt,
+                schema=CONTENT_PACK_JSON_SCHEMA,
+                operation="fresh pack after collision",
+            )
+            self._apply_fixed_fields(replacement, playlist)
+            try:
+                self._validate(
+                    replacement,
+                    playlist,
+                    reserved_titles=reserved_titles,
+                    existing_topics=existing_topics,
+                )
+                return replacement
+            except ContentValidationError as exc:
+                latest_validation_error = str(exc)
+                if not self._is_collision_error(latest_validation_error):
+                    raise
+                remember_rejected_concepts(replacement)
+                print(
+                    "Recoverable content collision remained after clean-slate regeneration "
+                    f"{regeneration_attempt}/{maximum_attempts}; generating another domain.",
+                    flush=True,
+                )
+
+        raise ContentValidationError(
+            "Recoverable content collision remained after "
+            f"{maximum_attempts} automatic clean-slate regenerations: "
+            f"{latest_validation_error}"
         )
-        self._apply_fixed_fields(replacement, playlist)
-        self._validate(
-            replacement,
-            playlist,
-            reserved_titles=reserved_titles,
-            existing_topics=existing_topics,
-        )
-        return replacement
 
     def _audit_conversation_naturalness(
         self,
