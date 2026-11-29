@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from dataclasses import asdict
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
@@ -21,6 +22,30 @@ YOUTUBE_SCOPE = "https://www.googleapis.com/auth/youtube"
 
 class AnalyticsError(RuntimeError):
     pass
+
+
+def _retryable_analytics_error(exc: Exception) -> bool:
+    response = getattr(exc, "resp", None)
+    status = getattr(response, "status", None)
+    if status in {429, 500, 502, 503, 504}:
+        return True
+    normalized = str(exc).casefold()
+    return any(
+        marker in normalized
+        for marker in ("backenderror", "internal error", "rate limit", "temporarily unavailable")
+    )
+
+
+def _execute_analytics_request(request_factory, *, attempts: int = 3):
+    """Retry only transient YouTube Analytics failures; never mask credential errors."""
+    for attempt in range(1, attempts + 1):
+        try:
+            return request_factory().execute()
+        except Exception as exc:
+            if attempt == attempts or not _retryable_analytics_error(exc):
+                raise
+            time.sleep(2 ** (attempt - 1))
+    raise AssertionError("unreachable")
 
 
 class YouTubeAnalyticsClient:
@@ -52,12 +77,14 @@ class YouTubeAnalyticsClient:
         """Perform a minimal read-only query to validate the Analytics grant."""
         day = date.today() - timedelta(days=1)
         try:
-            self.service.reports().query(
-                ids="channel==MINE",
-                startDate=day.isoformat(),
-                endDate=day.isoformat(),
-                metrics="views",
-            ).execute()
+            _execute_analytics_request(
+                lambda: self.service.reports().query(
+                    ids="channel==MINE",
+                    startDate=day.isoformat(),
+                    endDate=day.isoformat(),
+                    metrics="views",
+                )
+            )
         except Exception as exc:
             raise AnalyticsError(f"YouTube Analytics access validation failed: {exc}") from exc
 
@@ -66,14 +93,16 @@ class YouTubeAnalyticsClient:
             return {}
         metrics = "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained"
         try:
-            response = self.service.reports().query(
-                ids="channel==MINE",
-                startDate=start_date.isoformat(),
-                endDate=end_date.isoformat(),
-                metrics=metrics,
-                dimensions="video",
-                filters=f"video=={video_id}",
-            ).execute()
+            response = _execute_analytics_request(
+                lambda: self.service.reports().query(
+                    ids="channel==MINE",
+                    startDate=start_date.isoformat(),
+                    endDate=end_date.isoformat(),
+                    metrics=metrics,
+                    dimensions="video",
+                    filters=f"video=={video_id}",
+                )
+            )
         except Exception as exc:
             raise AnalyticsError(f"Analytics query failed for {video_id}: {exc}") from exc
         rows = response.get("rows") or []

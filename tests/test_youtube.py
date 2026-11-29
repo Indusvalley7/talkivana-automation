@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from language_video_automation.analytics import YouTubeAnalyticsClient
+from language_video_automation.analytics import YouTubeAnalyticsClient, _execute_analytics_request
 from language_video_automation.youtube import YouTubeError, YouTubeUploader
 
 
@@ -145,6 +145,26 @@ class YouTubeAccessTests(unittest.TestCase):
         analytics = YouTubeAnalyticsClient.__new__(YouTubeAnalyticsClient)
         analytics.service = _AnalyticsService()
         analytics.validate_access()
+
+    def test_transient_analytics_backend_errors_are_retried(self):
+        calls = []
+
+        class TransientError(RuntimeError):
+            resp = type("Response", (), {"status": 500})()
+
+        class FlakyRequest:
+            def execute(self):
+                calls.append(1)
+                if len(calls) < 3:
+                    raise TransientError("backendError")
+                return {"rows": []}
+
+        with patch("language_video_automation.analytics.time.sleep") as sleep:
+            result = _execute_analytics_request(lambda: FlakyRequest())
+
+        self.assertEqual(result, {"rows": []})
+        self.assertEqual(len(calls), 3)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [1, 2])
 
     def test_description_update_preserves_other_snippet_metadata(self):
         uploader = YouTubeUploader.__new__(YouTubeUploader)

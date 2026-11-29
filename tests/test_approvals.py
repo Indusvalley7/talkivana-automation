@@ -2,13 +2,18 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from language_video_automation.approvals import Decision, is_authorized, parse_approval_command
+from language_video_automation.config import project_root
+from language_video_automation.github_api import Issue, format_issue_body
+from language_video_automation.models import ContentPackRecord, build_pack_record
 from language_video_automation.pipeline import (
     PipelineError,
     _missing_production_asset_ids,
     _production_gate_for_command,
     authorize_event,
+    prepare_production_event,
 )
 
 
@@ -90,6 +95,83 @@ class ApprovalTests(unittest.TestCase):
                 json.dumps({"sender": {"login": "attacker"}}), encoding="utf-8"
             )
             self.assertFalse(authorize_event(event_path, "Indusvalley7/talkivana-automation"))
+
+    def test_automatic_production_freezes_all_assets_before_commenting(self):
+        raw = ContentPackRecord.from_dict(
+            json.loads(
+                (project_root() / "tests" / "fixtures" / "sample_pack.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+        )
+        record = build_pack_record(
+            raw.content,
+            revision=raw.revision,
+            qa_problems=raw.qa_problems,
+            replacement_for=raw.replacement_for,
+        )
+        issue = Issue(
+            number=35,
+            title="Automatic pack",
+            body=format_issue_body(record),
+            state="open",
+            labels=("talkivana", "pack-awaiting-content"),
+            html_url="https://example.test/issues/35",
+        )
+
+        class FakeGitHub:
+            def __init__(self):
+                self.comments = []
+                self.updated_labels = []
+
+            def ensure_labels(self):
+                return None
+
+            def get_issue(self, _number):
+                return issue
+
+            def list_issues(self, **_kwargs):
+                return [issue]
+
+            def comment(self, _number, body):
+                self.comments.append(body)
+
+            def update_issue(self, _number, *, labels):
+                self.updated_labels.append(labels)
+
+        fake_github = FakeGitHub()
+        with tempfile.TemporaryDirectory() as temporary:
+            event_path = Path(temporary) / "event.json"
+            output_path = Path(temporary) / "production.json"
+            event_path.write_text(
+                json.dumps(
+                    {
+                        "comment": {"body": "APPROVE CONTENT"},
+                        "issue": {"number": issue.number},
+                        "sender": {"login": "Indusvalley7"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with (
+                patch("language_video_automation.pipeline.GitHubClient", return_value=fake_github),
+                patch("language_video_automation.pipeline._missing_youtube_secrets", return_value=[]),
+                patch("language_video_automation.pipeline._existing_topic_history", return_value=[]),
+            ):
+                prepare_production_event(
+                    event_path=event_path,
+                    repository="Indusvalley7/talkivana-automation",
+                    output_path=output_path,
+                    automatic=True,
+                )
+
+            descriptor = json.loads(output_path.read_text(encoding="utf-8"))
+            self.assertEqual(
+                descriptor["asset_ids"],
+                ["short-1", "short-2", "long-1", "long-2"],
+            )
+            self.assertTrue(descriptor["automatic"])
+            self.assertIn("short-1, short-2, long-1, long-2", fake_github.comments[0])
 
 
 if __name__ == "__main__":

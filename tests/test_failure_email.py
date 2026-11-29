@@ -1,5 +1,6 @@
 import importlib.util
 import unittest
+from unittest.mock import patch
 
 from language_video_automation.config import project_root
 
@@ -52,6 +53,49 @@ class FailureEmailTests(unittest.TestCase):
             "Chatterbox audio generation failed",
         ):
             self.assertFalse(mailer.is_recoverable_content_collision(reason))
+
+    def test_transient_smtp_disconnect_is_retried(self):
+        mailer = _load_mailer()
+        attempts = []
+        sent = []
+
+        class FlakySMTP:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def login(self, *_args):
+                attempts.append(1)
+                if len(attempts) < 3:
+                    raise mailer.smtplib.SMTPServerDisconnected(
+                        "Connection unexpectedly closed"
+                    )
+
+            def send_message(self, message):
+                sent.append(message)
+
+        with (
+            patch.object(mailer.smtplib, "SMTP_SSL", return_value=FlakySMTP()),
+            patch.object(mailer.time, "sleep") as sleep,
+        ):
+            mailer.send_email(
+                smtp_username="sender@example.test",
+                smtp_password="secret",
+                recipient="recipient@example.test",
+                workflow="Test workflow",
+                repository="owner/repo",
+                run_id=1,
+                run_url="https://example.test/run/1",
+                branch="main",
+                attempt="1",
+                failures=[("job", "reason")],
+            )
+
+        self.assertEqual(len(attempts), 3)
+        self.assertEqual(len(sent), 1)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [1, 2])
 
 
 if __name__ == "__main__":

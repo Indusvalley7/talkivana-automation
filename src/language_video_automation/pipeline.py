@@ -228,7 +228,13 @@ def prepare_production_event(
             raise PipelineError(
                 f"Issue #{issue.number} already has a complete four-video private manifest."
             )
-    elif automatic:
+    else:
+        # Resolve the production set before either the automatic or manual branch uses it.
+        # Previously the unattended branch interpolated ``asset_ids`` in its progress comment
+        # before this assignment, which stopped every automatically approved pack at validation.
+        asset_ids = _production_asset_ids(config)
+
+    if automatic:
         github.comment(
             issue.number,
             "Automated content and history QA passed. Voice, visual, assembly, and technical-QA "
@@ -239,8 +245,6 @@ def prepare_production_event(
                 else "Uploads remain private until the automatic finalization checks pass."
             ),
         )
-    else:
-        asset_ids = _production_asset_ids(config)
     github.update_issue(issue.number, labels=["talkivana", "pack-producing"])
     if resume_existing:
         github.comment(

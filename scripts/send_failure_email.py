@@ -9,6 +9,7 @@ import os
 import re
 import smtplib
 import ssl
+import time
 import urllib.error
 import urllib.request
 from email.message import EmailMessage
@@ -111,6 +112,7 @@ def send_email(
     branch: str,
     attempt: str,
     failures: list[tuple[str, str]],
+    attempts: int = 3,
 ) -> None:
     message = EmailMessage()
     message["Subject"] = f"Talkivana automation failed: {workflow}"
@@ -129,11 +131,18 @@ def send_email(
         f"{details}\n\n"
         f"Open the failed run: {run_url}\n"
     )
-    with smtplib.SMTP_SSL(
-        "smtp.gmail.com", 465, context=ssl.create_default_context(), timeout=30
-    ) as smtp:
-        smtp.login(smtp_username, smtp_password)
-        smtp.send_message(message)
+    for attempt in range(1, attempts + 1):
+        try:
+            with smtplib.SMTP_SSL(
+                "smtp.gmail.com", 465, context=ssl.create_default_context(), timeout=30
+            ) as smtp:
+                smtp.login(smtp_username, smtp_password)
+                smtp.send_message(message)
+            return
+        except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError, TimeoutError, OSError):
+            if attempt == attempts:
+                raise
+            time.sleep(2 ** (attempt - 1))
 
 
 def main() -> None:
