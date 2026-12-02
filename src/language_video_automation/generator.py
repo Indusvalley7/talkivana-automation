@@ -4,6 +4,7 @@ import json
 from datetime import date
 
 from .config import AppConfig, Playlist, load_guardrails
+from .curriculum import determine_curriculum_stage
 from .gemini import GeminiClient
 from .lesson_angles import choose_tutor_recovery_angles
 from .models import (
@@ -43,6 +44,19 @@ class ContentPackGenerator:
         level = str(channel["level"])
         words = int(content["words_per_short"])
         turns = int(content["dialogue_turns_per_long"])
+        curriculum_stage = determine_curriculum_stage(
+            history=history,
+            target_language=playlist.target_language,
+            settings=dict(content["curriculum_progression"]),
+        )
+        curriculum_instruction = curriculum_stage.prompt_instruction
+        print(
+            "Adaptive curriculum: "
+            f"{curriculum_stage.label} "
+            f"({curriculum_stage.completed_long_lessons} distinct long lessons, "
+            f"{curriculum_stage.unique_situations} situations).",
+            flush=True,
+        )
         previously_taught = recent_vocabulary(history, playlist.target_language)
         previous_headings = list(dict.fromkeys(str(title) for title in reserved_titles if title))
         tracked_topics = list(dict.fromkeys(str(topic) for topic in existing_topics if topic))
@@ -86,7 +100,7 @@ Non-negotiable configuration:
 - Build each long conversation around stable speaker roles, one shared practical goal, and a
   complete opening-to-resolution arc; every turn must answer or advance the turn before it
 - Use consistent register within each scene (never mix du and Sie), natural German chunks rather
-  than word-for-word translation, and CEFR A1 high-frequency language
+  than word-for-word translation, and obey the adaptive curriculum stage below
 - Speaker A must start and the dialogue must alternate A/B exactly
 - Shorts contain vocabulary and English meaning only; long videos contain conversations/sentences
 - Previously taught German terms available for spaced-repetition recycling:
@@ -98,6 +112,9 @@ Non-negotiable configuration:
 - Give all four assets specific, audience-friendly headings. No heading may duplicate or closely
   imitate a previous heading. Changing singular/plural, adding "German", or swapping generic
   words such as "vocabulary", "lesson", or "video" does not make a title distinct.
+
+Tutor-controlled curriculum gate for this pack:
+{curriculum_instruction}
 {feedback}
 
 Make the two scenarios materially different. Use original examples and practical beginner situations.
@@ -115,11 +132,11 @@ Follow every repository guardrail below and return only the requested structured
         self._apply_fixed_fields(pack, playlist)
 
         qa_prompt = f"""
-Act as a strict Standard German bilingual editor and an A1 tutor applying the Talkivana Language
+Act as a strict Standard German bilingual editor and an adaptive A1-to-A2 tutor applying the Talkivana Language
 Learning Companion Profile from the guardrails below.
 Check every English/German meaning, simplified pronunciation, dialogue, cross-link, spelling,
-capitalisation, grammatical gender, verb form, register, originality, family safety, and absolute-
-beginner suitability. No dialects are allowed. The Shorts must be vocabulary-only; long videos
+capitalisation, grammatical gender, verb form, register, originality, family safety, and
+beginner-accessible suitability. No dialects are allowed. The Shorts must be vocabulary-only; long videos
 must be conversations/sentences. Preserve exactly two of each asset and the configured counts.
 
 For each long video, ignore the English temporarily and read the German dialogue from first to last
@@ -127,8 +144,12 @@ as a real scene. Correct it unless it has stable roles, consistent facts and reg
 that respond to one another, a practical goal, and a complete opening-to-resolution arc. Reject
 isolated textbook lines, unanswered questions, abrupt topic changes, forced vocabulary, and
 premature endings. Then verify that every English line exactly matches the corrected German.
-Confirm Speaker A starts and A/B alternate exactly. Prefer short, idiomatic, high-frequency A1
-chunks; simplify doubtful or advanced language. Record every material correction in problems.
+Confirm Speaker A starts and A/B alternate exactly. Enforce the curriculum gate below: its A2
+allowance is a ceiling, never a quota. Prefer short, idiomatic, high-frequency chunks and simplify
+anything beyond the permitted stage. Record every material correction in problems.
+
+Tutor-controlled curriculum gate for this pack:
+{curriculum_instruction}
 
 If any item is doubtful, replace it with simpler Standard German. Always return a complete
 corrected_pack. approved describes the corrected pack, not the original.
@@ -157,11 +178,13 @@ Pack:
             existing_topics=tracked_topics,
             maximum_attempts=3,
             allow_fresh_collision_regeneration=True,
+            curriculum_instruction=curriculum_instruction,
         )
         qa_problems.extend(repair_problems)
         corrected, audit_problems = self._audit_conversation_naturalness(
             corrected,
             playlist=playlist,
+            curriculum_instruction=curriculum_instruction,
         )
         qa_problems.extend(audit_problems)
         corrected, final_repair_problems = self._repair_validation_errors(
@@ -170,6 +193,7 @@ Pack:
             reserved_titles=previous_headings,
             existing_topics=tracked_topics,
             maximum_attempts=3,
+            curriculum_instruction=curriculum_instruction,
         )
         qa_problems.extend(final_repair_problems)
         return build_pack_record(
@@ -196,6 +220,7 @@ Pack:
         existing_topics: list[str] | tuple[str, ...],
         maximum_attempts: int,
         allow_fresh_collision_regeneration: bool = False,
+        curriculum_instruction: str,
     ) -> tuple[dict, list[str]]:
         """Give the tutor reviewer a bounded chance to repair schema-level content defects."""
         corrected = pack
@@ -226,6 +251,7 @@ Pack:
                                     "max_collision_regenerations_per_run"
                                 ]
                             ),
+                            curriculum_instruction=curriculum_instruction,
                         )
                         problems.append(
                             "Clean-slate collision regeneration: " + validation_error
@@ -265,7 +291,8 @@ failed deterministic validation for these exact reasons:
 {replacement_instruction}
 
 Return a complete corrected pack. Fix every listed defect while preserving all valid content,
-natural CEFR A1 Standard German, stable speaker roles, consistent du/Sie register, and the complete
+natural Standard German within the tutor-controlled curriculum gate, stable speaker roles,
+consistent du/Sie register, and the complete
 opening-to-resolution conversation arc. A linked vocabulary item's `german` value must occur as one
 recognisable natural word-family form in its linked dialogue. Article/case changes, noun plurals,
 and normal verb conjugation are valid; an unrelated word is not. If a selected item cannot occur
@@ -279,6 +306,9 @@ Never solve a topic collision by changing only the Short topic/title while keepi
 long-video title, scenario, learning objective, or dialogue. Keep each linked pair semantically
 coherent from its heading through its final conversation.
 Record each material repair in problems. Do not merely explain the error.
+
+Tutor-controlled curriculum gate for this pack:
+{curriculum_instruction}
 
 Guardrails:
 {self.guardrails}
@@ -319,6 +349,7 @@ Pack to repair:
         existing_topics: list[str] | tuple[str, ...],
         validation_error: str,
         maximum_attempts: int,
+        curriculum_instruction: str,
     ) -> dict:
         """Replace colliding drafts repeatedly without anchoring on rejected content."""
         content = self.config.raw["content"]
@@ -379,7 +410,7 @@ outcome, and vocabulary semantic field. Do not reuse any rejected domain below.
             prompt = f"""
 Create a completely fresh Talkivana daily content pack from a clean slate. Two earlier focused
 repairs ignored a title/topic collision, so do not edit, paraphrase, or retain either rejected
-lesson concept. Choose two different practical CEFR A1 situations instead.
+lesson concept. Choose two different practical situations suitable for the curriculum gate below.
 
 The final validation error was:
 {latest_validation_error}
@@ -410,13 +441,16 @@ Requirements:
 - Exactly {int(content['dialogue_turns_per_long'])} alternating A/B turns per long video
 - Each Short and linked long video must share one setting, speaker roles, vocabulary, and goal
 - The two pairs must use different setting-and-action combinations from one another
-- Standard German only, simplified-English pronunciation, family-safe, absolute-beginner content
-- Apply the Language Learning Companion method: comprehensible A1 input, five to eight new words
-  at most, useful chunks rather than grammar tables, stable roles, and one complete communicative
-  task. Keep the final scene within the learner's optimal challenge zone.
+- Standard German only, simplified-English pronunciation, family-safe, beginner-accessible content
+- Apply the Language Learning Companion method: comprehensible input, five to eight new words at
+  most, useful chunks rather than grammar tables, stable roles, and one complete communicative task.
+  Keep the final scene within the learner's optimal challenge zone.
 - Speaker A starts; every dialogue has a natural opening, practical resolution, and closing
 - Every linked Short vocabulary item appears naturally in its long-video German dialogue
 - Titles must be specific and genuinely distinct; adding “German” never makes a reused title new
+
+Tutor-controlled curriculum gate for this replacement:
+{curriculum_instruction}
 
 Return only the complete structured content pack.
 
@@ -461,6 +495,7 @@ Guardrails:
         pack: dict,
         *,
         playlist: Playlist,
+        curriculum_instruction: str,
     ) -> tuple[dict, list[str]]:
         """Run a separate adversarial audit for pragmatic, role-level naturalness."""
         audit_prompt = f"""
@@ -486,11 +521,15 @@ Examples of defects that must be rewritten, not accepted:
   idiomatic Standard German question is available.
 
 If a focus item causes artificial dialogue, replace it in the Short and focus_vocabulary with a
-more central A1 item, then use its natural word-family form. Preserve exactly two Shorts,
+more central high-frequency item allowed by the curriculum gate, then use its natural word-family
+form. Preserve exactly two Shorts,
 two long lessons, three linked vocabulary items per pair, and 12 alternating A/B turns beginning
 with A. Keep the approved asset IDs and metadata fields. Return the complete corrected pack and
 record every material correction in problems. Do not return the pack unchanged unless both German
 scenes pass every pragmatic test above.
+
+Tutor-controlled curriculum gate for this pack:
+{curriculum_instruction}
 
 Guardrails:
 {self.guardrails}

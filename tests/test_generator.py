@@ -148,6 +148,8 @@ class GeneratorTests(unittest.TestCase):
         )
         self.assertEqual(record.content["level"], "absolute beginner")
         self.assertEqual(client.calls, 3)
+        self.assertIn("Adaptive curriculum stage: A1 FOUNDATION", client.prompts[0])
+        self.assertIn("A2 is not permitted yet", client.prompts[0])
 
     def test_tutor_skill_profile_is_applied_to_generation_and_review(self):
         fixture = json.loads(
@@ -356,7 +358,8 @@ class GeneratorTests(unittest.TestCase):
         self.assertIn("attempt 2 of 8", fresh_prompts[1])
         self.assertIn("Your First German Introduction", fresh_prompts[1])
         self.assertIn("tracker-safe A1 teaching", fresh_prompts[1])
-        self.assertIn("comprehensible A1 input", fresh_prompts[1])
+        self.assertIn("comprehensible input", fresh_prompts[1])
+        self.assertIn("A2 is not permitted yet", fresh_prompts[1])
 
 
 if __name__ == "__main__":

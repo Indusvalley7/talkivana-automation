@@ -49,7 +49,8 @@
   a Pack ID, Asset ID, or synthetic-narration notice in a public Short description.
 - Never emit Markdown `**` markers into YouTube descriptions. The automated bold emphasis uses
   API-safe Unicode display characters only for the explicitly approved highlighted phrases.
-- Build progressive, original, practical situations for absolute beginners.
+- Build progressive, original, practical beginner situations within the runtime adaptive
+  curriculum gate. Do not introduce A2 until that gate explicitly permits it.
 - Make each scenario, objective, wording, and learning progression materially distinct.
 - Avoid recent vocabulary unless deliberate review is named and pedagogically useful.
 - Do not include URLs, purchases, engagement bait, claims of fluency, or calls to subscribe.

@@ -5,7 +5,8 @@ Before presenting a content pack:
 1. Verify Standard German spelling, capitalisation, grammar, gender, case, verb forms, and register.
 2. Verify every English translation preserves the German meaning and tone.
 3. Verify every simplified pronunciation is understandable to an English speaker and is not IPA.
-4. Verify each conversation is coherent, natural, useful, and suitable for an absolute beginner.
+4. Verify each conversation is coherent, natural, useful, and within the runtime adaptive
+   curriculum stage; bridge material must remain accessible to a learner with an A1 foundation.
 5. Verify both speakers participate and that the dialogue has a clear situational progression.
 6. Verify every linked Short term appears in its conversation.
 7. Verify every teaching sentence is spoken English once, German once, then German repeated once.

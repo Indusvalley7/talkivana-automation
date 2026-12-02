@@ -105,6 +105,35 @@ def _validate_shape(raw: dict[str, Any]) -> None:
         raise ConfigurationError("words_per_short must be between 1 and 6.")
     if not 6 <= int(content.get("dialogue_turns_per_long", 0)) <= 16:
         raise ConfigurationError("dialogue_turns_per_long must be between 6 and 16.")
+    progression = content.get("curriculum_progression", {})
+    if progression.get("mode") != "adaptive_tutor_gate":
+        raise ConfigurationError(
+            "content.curriculum_progression.mode must be 'adaptive_tutor_gate'."
+        )
+    bridge_lessons = int(progression.get("a1_bridge_min_long_lessons", 0))
+    bridge_situations = int(progression.get("a1_bridge_min_unique_situations", 0))
+    early_lessons = int(progression.get("early_a2_min_long_lessons", 0))
+    early_situations = int(progression.get("early_a2_min_unique_situations", 0))
+    if not 20 <= bridge_lessons < early_lessons <= 500:
+        raise ConfigurationError(
+            "Curriculum long-lesson gates must increase from A1 bridge to early A2."
+        )
+    if not 10 <= bridge_situations < early_situations <= early_lessons:
+        raise ConfigurationError(
+            "Curriculum situation gates must increase from A1 bridge to early A2."
+        )
+    if int(progression.get("a1_bridge_max_features_per_pack", -1)) != 1:
+        raise ConfigurationError("The A1+ bridge must allow at most one A2 feature per pack.")
+    if not 80 <= int(progression.get("a1_bridge_minimum_a1_share_percent", 0)) <= 95:
+        raise ConfigurationError("The A1+ bridge must remain at least 80% A1.")
+    if int(progression.get("early_a2_max_features_per_pack", -1)) != 2:
+        raise ConfigurationError("Early A2 must allow at most two A2 features per pack.")
+    if int(progression.get("early_a2_max_features_per_long", -1)) != 1:
+        raise ConfigurationError("Early A2 must allow at most one A2 feature per long lesson.")
+    if not 65 <= int(progression.get("early_a2_minimum_a1_share_percent", 0)) <= 85:
+        raise ConfigurationError("Early A2 must remain at least 65% A1.")
+    if progression.get("full_a2_requires_owner_approval") is not True:
+        raise ConfigurationError("Full A2 must require explicit owner approval.")
 
     for format_name in ("short", "long"):
         spec = raw["video"].get(format_name, {})

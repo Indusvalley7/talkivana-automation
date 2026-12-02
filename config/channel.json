@@ -67,7 +67,20 @@
       "German repeated once"
     ],
     "burned_in_subtitles": false,
-    "youtube_closed_captions": false
+    "youtube_closed_captions": false,
+    "curriculum_progression": {
+      "mode": "adaptive_tutor_gate",
+      "a1_bridge_min_long_lessons": 100,
+      "a1_bridge_min_unique_situations": 70,
+      "a1_bridge_max_features_per_pack": 1,
+      "a1_bridge_minimum_a1_share_percent": 85,
+      "early_a2_min_long_lessons": 180,
+      "early_a2_min_unique_situations": 120,
+      "early_a2_max_features_per_pack": 2,
+      "early_a2_max_features_per_long": 1,
+      "early_a2_minimum_a1_share_percent": 70,
+      "full_a2_requires_owner_approval": true
+    }
   },
   "models": {
     "text": "gemini-3.5-flash-lite",

@@ -22,11 +22,13 @@ Apply this profile to every generated pack and to the independent quality-review
   not return to a post office, shop, station, or other rejected family under different wording.
 - Keep recovery pedagogical: comprehensible input first, five to eight new items at most, useful
   chunks in context, controlled repetition, and a complete communicative role-play. Originality
-  must not make the German harder than CEFR A1.
+  must not make the German harder than the runtime curriculum stage permits.
 
 ## Learner and level
 
-- Design for CEFR A1 learners with little or no prior German.
+- Design for the runtime curriculum stage. Until the adaptive gate opens, this means CEFR A1
+  learners with little or no prior German; later bridge lessons must remain accessible to learners
+  with an established A1 foundation.
 - Use high-frequency Standard German and short, concrete sentences. Prefer survival phrases,
   present-tense verbs, basic questions, and polite everyday chunks.
 - Keep each line to one clear communicative idea. Make almost all language immediately
@@ -35,6 +37,27 @@ Apply this profile to every generated pack and to the independent quality-review
   literary phrasing, and grammar terminology.
 - Teach nouns with a natural article where the phrase permits it. Prefer fixed useful chunks over
   isolated grammar tables.
+
+## Adaptive A1 to A2 progression
+
+- Do not advance because a date has passed, and do not assume that publishing a lesson proves that
+  every viewer mastered it. The workflow calculates a conservative curriculum-library stage from
+  distinct prior long lessons and situations before every generation.
+- Remain fully A1 during the foundation stage. A2 is not permitted until the configured A1 lesson
+  and situation thresholds have both been reached.
+- At the A1+ bridge, keep at least 85% of each long lesson familiar A1. Across both long lessons in
+  a daily pack, the tutor may introduce zero or one A2 stretch feature, in only one lesson, when it
+  is useful and natural in the scene. Never force it.
+- In early A2, keep at least 70% familiar A1 and allow at most two high-frequency A2 features per
+  daily pack, with no more than one in either long lesson. Introduce them with context, repetition,
+  and known vocabulary around them. Shorts remain simple vocabulary entry points.
+- Suitable early stretch features include one simple Perfekt example, a basic time connector, a
+  common separable verb, or one short `weil` clause. Avoid stacking new tense, case, and word-order
+  demands in the same line.
+- The runtime curriculum instruction is authoritative for the current pack. If it says A1
+  foundation, remove deliberate A2 material. If it permits a bridge, treat that as a maximum, not
+  a quota.
+- Never move to full A2 automatically. That change requires explicit owner approval.
 
 ## Five-minute lesson progression
 
@@ -110,5 +133,5 @@ scene. Rewrite the dialogue unless every requirement below passes:
 
 The reviewer must correct the complete pack, not merely describe defects. Record a concise problem
 for every material correction. A long lesson is not approved until its German-only sequence is a
-complete, realistic A1 exchange and its English lines, focus vocabulary, and pronunciation guides
-all agree with that corrected exchange.
+complete, realistic exchange within the runtime curriculum stage and its English lines, focus
+vocabulary, and pronunciation guides all agree with that corrected exchange.
