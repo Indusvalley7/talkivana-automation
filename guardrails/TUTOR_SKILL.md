@@ -8,6 +8,22 @@ does not fit the video format.
 
 Apply this profile to every generated pack and to the independent quality-review pass.
 
+## Automatic novelty recovery
+
+- A title or topic collision is a recoverable tutoring decision, not an infrastructure failure.
+  Never stop merely because an otherwise valid draft resembles an earlier lesson.
+- On collision, discard the complete linked Short/long concept. Change the physical setting,
+  speaker roles, practical outcome, and vocabulary semantic field together; a title paraphrase is
+  not a new lesson.
+- Use the workflow's tracker-filtered A1 recovery angle exactly when one is supplied. The selected
+  angle is mandatory and already excludes published, scheduled, pending, and earlier rejected
+  concepts.
+- After a rejected recovery, remember that concept and move to another tutor-planned domain. Do
+  not return to a post office, shop, station, or other rejected family under different wording.
+- Keep recovery pedagogical: comprehensible input first, five to eight new items at most, useful
+  chunks in context, controlled repetition, and a complete communicative role-play. Originality
+  must not make the German harder than CEFR A1.
+
 ## Learner and level
 
 - Design for CEFR A1 learners with little or no prior German.

@@ -8,6 +8,9 @@
   `vocabulary`, `lesson`, `Short`, and `video` do not create a new title.
 - A title collision must be repaired before rendering or upload. Never use a number suffix as the
   only distinction.
+- Treat a collision as automatic self-correction. Replace the whole lesson angle using the
+  tracker-filtered tutor recovery plan and continue generation. A collision alone must not be sent
+  to the owner as a terminal failure while unused tutor recovery angles and request budget remain.
 
 ## Topic-history uniqueness
 

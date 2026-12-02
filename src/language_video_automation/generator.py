@@ -5,6 +5,7 @@ from datetime import date
 
 from .config import AppConfig, Playlist, load_guardrails
 from .gemini import GeminiClient
+from .lesson_angles import choose_tutor_recovery_angles
 from .models import (
     CONTENT_PACK_JSON_SCHEMA,
     QA_JSON_SCHEMA,
@@ -345,6 +346,36 @@ Pack to repair:
         remember_rejected_concepts(failed_pack)
         latest_validation_error = validation_error
         for regeneration_attempt in range(1, maximum_attempts + 1):
+            tutor_angles = choose_tutor_recovery_angles(
+                existing_topics=existing_topics,
+                reserved_titles=reserved_titles,
+                rejected_concepts=forbidden_failed_concepts,
+                count=2,
+                offset=(regeneration_attempt - 1) * 2,
+            )
+            tutor_angle_plan = [
+                angle.as_prompt_record(f"short-{index}/long-{index}")
+                for index, angle in enumerate(tutor_angles, start=1)
+            ]
+            angle_instruction = (
+                f"""
+The local Language Learning Companion has already selected these two tracker-safe A1 teaching
+angles. They are mandatory, not suggestions:
+{json.dumps(tutor_angle_plan, ensure_ascii=False, indent=2)}
+
+Build short-1/long-1 from the first record and short-2/long-2 from the second. Preserve each
+record's setting, speaker roles and practical goal. Choose three central high-frequency German
+items from its vocabulary focus, then use them naturally in a coherent input -> guided practice ->
+complete role-play progression. Do not substitute a post-office/mail/letter scene or any other
+previously rejected domain. Do not rename an old scene. The lesson angle itself must change.
+""".strip()
+                if len(tutor_angle_plan) == 2
+                else """
+The local recovery catalogue is exhausted by the tracker history. Infer two genuinely new A1
+settings by changing all four dimensions at once: physical setting, speaker roles, practical
+outcome, and vocabulary semantic field. Do not reuse any rejected domain below.
+""".strip()
+            )
             prompt = f"""
 Create a completely fresh Talkivana daily content pack from a clean slate. Two earlier focused
 repairs ignored a title/topic collision, so do not edit, paraphrase, or retain either rejected
@@ -359,6 +390,8 @@ different practical domain rather than making another wording variation.
 
 Rejected concepts that are forbidden in this replacement:
 {json.dumps(forbidden_failed_concepts, ensure_ascii=False)}
+
+{angle_instruction}
 
 All previously uploaded, scheduled, or proposed audience-facing titles are forbidden:
 {json.dumps(list(reserved_titles), ensure_ascii=False)}
@@ -378,6 +411,9 @@ Requirements:
 - Each Short and linked long video must share one setting, speaker roles, vocabulary, and goal
 - The two pairs must use different setting-and-action combinations from one another
 - Standard German only, simplified-English pronunciation, family-safe, absolute-beginner content
+- Apply the Language Learning Companion method: comprehensible A1 input, five to eight new words
+  at most, useful chunks rather than grammar tables, stable roles, and one complete communicative
+  task. Keep the final scene within the learner's optimal challenge zone.
 - Speaker A starts; every dialogue has a natural opening, practical resolution, and closing
 - Every linked Short vocabulary item appears naturally in its long-video German dialogue
 - Titles must be specific and genuinely distinct; adding “German” never makes a reused title new
@@ -409,7 +445,8 @@ Guardrails:
                 remember_rejected_concepts(replacement)
                 print(
                     "Recoverable content collision remained after clean-slate regeneration "
-                    f"{regeneration_attempt}/{maximum_attempts}; generating another domain.",
+                    f"{regeneration_attempt}/{maximum_attempts}; discarding that angle and "
+                    "selecting another tutor-planned domain.",
                     flush=True,
                 )
 

@@ -353,8 +353,10 @@ class GeneratorTests(unittest.TestCase):
             prompt for prompt in client.prompts if "clean slate" in prompt
         ]
         self.assertEqual(len(fresh_prompts), 2)
-        self.assertIn("attempt 2 of 4", fresh_prompts[1])
+        self.assertIn("attempt 2 of 8", fresh_prompts[1])
         self.assertIn("Your First German Introduction", fresh_prompts[1])
+        self.assertIn("tracker-safe A1 teaching", fresh_prompts[1])
+        self.assertIn("comprehensible A1 input", fresh_prompts[1])
 
 
 if __name__ == "__main__":
