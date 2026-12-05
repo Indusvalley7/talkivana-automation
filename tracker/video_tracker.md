@@ -1,14 +1,10 @@
 # Talkivana video tracker
 
-This view is generated from approval Issues, YouTube status, and timing-agent data. Showing the newest 100 of 148 records. 
+This view is generated from approval Issues, YouTube status, and timing-agent data. Showing the newest 100 of 152 records. 
 The CSV file in this folder contains the complete analysis-ready history.
 
 | No. | Video / Short | Description | Approval | Reason | Publishing date | Published | YouTube |
 |---:|---|---|---|---|---|---|---|
-| 49 | Short 1: Essential Hotel Arrival Vocabulary | Essential hotel arrival words in German. Talkivana — Real Conversations. #LearnGerman #GermanVocabulary #A1German | Approved | Final videos approved; publication scheduled. | 2026-11-03T07:30+05:30 | Yes | [Open](https://youtu.be/hVJDs0BYq38) |
-| 50 | Short 2: Essential Bicycle Rental Words | Essential bicycle rental words in German. Talkivana — Real Conversations. #LearnGerman #GermanVocabulary #A1German | Approved | Final videos approved; publication scheduled. | 2026-11-03T18:00+05:30 | Yes | [Open](https://youtu.be/94z0Fp3h2y0) |
-| 51 | Video 1: Checking Into a Hotel Room in German | Learn how to check into a hotel room in German with a polite receptionist. Talkivana — Real Conversations. #LearnGerman #GermanConversation #A1German | Approved | Final videos approved; publication scheduled. | 2026-11-04T12:30+05:30 | Yes | [Open](https://youtu.be/9gr-DiMGUqs) |
-| 52 | Video 2: Renting a Bicycle in the City in German | Learn how to rent a bicycle in German for a city tour. Talkivana — Real Conversations. #LearnGerman #GermanConversation #A1German | Approved | Final videos approved; publication scheduled. | 2026-11-04T22:30+05:30 | Yes | [Open](https://youtu.be/Sa-42L7kikU) |
 | 53 | Short 1: Essential Garden Centre Words in German | Learn essential gardening vocabulary in German. Talkivana — Real Conversations. #LearnGerman #GermanVocabulary #A1German | Approved | Final videos approved; publication scheduled. | 2026-11-04T07:30+05:30 | Yes | [Open](https://youtu.be/gYgRQyAdmdg) |
 | 54 | Short 2: Essential Pet Supply Words in German | Learn essential pet supply vocabulary in German. Talkivana — Real Conversations. #LearnGerman #GermanVocabulary #A1German | Approved | Final videos approved; publication scheduled. | 2026-11-04T18:00+05:30 | Yes | [Open](https://youtu.be/lDofyPHwUMg) |
 | 55 | Video 1: Buying Flowers at the Garden Centre in German | Learn how to buy plants and flowers at a garden centre in German with this beginner-friendly dialogue. Talkivana — Real Conversations. #LearnGerman #GermanDialogue #A1German | Approved | Final videos approved; publication scheduled. | 2026-11-05T12:30+05:30 | Yes | [Open](https://youtu.be/qhdFrjM5Aj0) |
@@ -105,3 +101,7 @@ The CSV file in this folder contains the complete analysis-ready history.
 | 146 | Short 2: Essential Craft Store Paper Terms | Essential German vocabulary for buying paper and craft tools. Talkivana — Real Conversations. #LearnGerman #GermanVocabulary #Talkivana | Approved | Final videos approved; publication scheduled. | 2026-12-04T09:04+05:30 | Yes | [Open](https://youtu.be/W85Y9m5Pwdg) |
 | 147 | Video 1: Returning a Borrowed Book at the Library Desk in German | Learn how to return a library book and check the date in German. Talkivana — Real Conversations. #LearnGerman #GermanDialogue #Talkivana | Approved | Final videos approved; publication scheduled. | 2026-12-04T12:30+05:30 | Yes | [Open](https://youtu.be/GqumE4WT3NA) |
 | 148 | Video 2: Buying Colored Paper at the Craft Shop in German | Learn how to buy craft paper and scissors in German. Talkivana — Real Conversations. #LearnGerman #GermanDialogue #Talkivana | Approved | Final videos approved; publication scheduled. | 2026-12-04T22:30+05:30 | Yes | [Open](https://youtu.be/ZgAkpdNjRfA) |
+| 149 | Short 1: Essential Laundromat and Washing Machine Terms in German | Essential Laundromat Vocabulary. Talkivana — Real Conversations. #LearnGerman #GermanVocabulary #Talkivana | Pending | Pending content review. | — | No | — |
+| 150 | Short 2: Essential Pharmacy Bandage and Packet Terms in German | Essential Pharmacy Vocabulary. Talkivana — Real Conversations. #LearnGerman #GermanVocabulary #Talkivana | Pending | Pending content review. | — | No | — |
+| 151 | Video 1: Starting a Washing Machine at the Laundromat in German | Learn how to start a washing machine at a self-service laundromat in Standard German with Talkivana. | Pending | Pending content review. | — | No | — |
+| 152 | Video 2: Buying a Small Bandage at the Pharmacy Counter in German | Learn how to ask for a medical bandage and discuss packet details at a pharmacy counter in Standard German with Talkivana. | Pending | Pending content review. | — | No | — |
